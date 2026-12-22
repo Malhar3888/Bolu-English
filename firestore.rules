@@ -1,0 +1,277 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPastOrNowTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.role == 'STUDENT' &&
+        data.onboardingCompleted is bool &&
+        data.assignedLevel in ['UNASSIGNED', 'FOUNDATION', 'BUILDING', 'PROFESSIONAL'] &&
+        (!('mobileNumber' in data) || (data.mobileNumber is string && data.mobileNumber.size() <= 30)) &&
+        (!('collegeName' in data) || (data.collegeName is string && data.collegeName.size() <= 180)) &&
+        (!('department' in data) || (data.department is string && data.department.size() <= 100)) &&
+        (!('programType' in data) || data.programType in ['Diploma', 'Engineering', 'Other']) &&
+        (!('semester' in data) || (data.semester is string && data.semester.size() <= 40)) &&
+        (!('motherTongue' in data) || data.motherTongue in ['Marathi', 'Hindi', 'Other']) &&
+        (!('explanationLanguage' in data) || (data.explanationLanguage is string && data.explanationLanguage.size() <= 60)) &&
+        (!('explanationRatio' in data) || (data.explanationRatio is int && data.explanationRatio >= 0 && data.explanationRatio <= 100)) &&
+        (!('learningGoals' in data) || (data.learningGoals is list && data.learningGoals.size() <= 10 && (data.learningGoals.size() == 0 || data.learningGoals[0] is string))) &&
+        (!('cefrLevel' in data) || (data.cefrLevel is string && data.cefrLevel.size() <= 16)) &&
+        (!('overallScore' in data) || (data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100)) &&
+        (!('currentModuleIndex' in data) || (data.currentModuleIndex is int && data.currentModuleIndex >= 1 && data.currentModuleIndex <= 15)) &&
+        (!('currentSessionDay' in data) || (data.currentSessionDay is int && data.currentSessionDay >= 1 && data.currentSessionDay <= 6)) &&
+        (!('dailyStreakDays' in data) || (data.dailyStreakDays is int && data.dailyStreakDays >= 0 && data.dailyStreakDays <= 3650)) &&
+        (!('wordsLearnedCount' in data) || (data.wordsLearnedCount is int && data.wordsLearnedCount >= 0 && data.wordsLearnedCount <= 50000)) &&
+        (!('speakingMinutesTotal' in data) || (data.speakingMinutesTotal is int && data.speakingMinutesTotal >= 0 && data.speakingMinutesTotal <= 100000)) &&
+        (!('totalLearningMinutes' in data) || (data.totalLearningMinutes is int && data.totalLearningMinutes >= 0 && data.totalLearningMinutes <= 500000)) &&
+        (!('testAverageScore' in data) || (data.testAverageScore is int && data.testAverageScore >= 0 && data.testAverageScore <= 100)) &&
+        (!('completedModulesCount' in data) || (data.completedModulesCount is int && data.completedModulesCount >= 0 && data.completedModulesCount <= 15)) &&
+        (!('weeklyMinutes' in data) || (data.weeklyMinutes is list && data.weeklyMinutes.size() == 7 && data.weeklyMinutes[0] is int));
+    }
+
+    function isValidAssessmentAttempt(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.status in ['IN_PROGRESS', 'SUBMITTED', 'EVALUATED'] &&
+        data.currentQuestionIndex is int && data.currentQuestionIndex >= 0 && data.currentQuestionIndex <= 14 &&
+        data.answersMap is map && data.answersMap.size() <= 20 &&
+        (!('speakingTranscript' in data) || (data.speakingTranscript is string && data.speakingTranscript.size() <= 4000));
+    }
+
+    function isValidAssessmentResult(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.attemptId is string && data.attemptId.size() >= 1 && data.attemptId.size() <= 128 &&
+        data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100 &&
+        data.level in ['FOUNDATION', 'BUILDING', 'PROFESSIONAL'] &&
+        data.cefrLevel is string && data.cefrLevel.size() >= 1 && data.cefrLevel.size() <= 16 &&
+        data.vocabularyScore is int && data.vocabularyScore >= 0 && data.vocabularyScore <= 100 &&
+        data.grammarScore is int && data.grammarScore >= 0 && data.grammarScore <= 100 &&
+        data.readingScore is int && data.readingScore >= 0 && data.readingScore <= 100 &&
+        data.listeningScore is int && data.listeningScore >= 0 && data.listeningScore <= 100 &&
+        data.speakingScore is int && data.speakingScore >= 0 && data.speakingScore <= 100 &&
+        data.strengths is list && data.strengths.size() <= 10 && (data.strengths.size() == 0 || data.strengths[0] is string) &&
+        data.weaknesses is list && data.weaknesses.size() <= 10 && (data.weaknesses.size() == 0 || data.weaknesses[0] is string) &&
+        data.recommendation is string && data.recommendation.size() <= 1500;
+    }
+
+    function isValidSessionProgress(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.moduleNumber is int && data.moduleNumber >= 1 && data.moduleNumber <= 15 &&
+        data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 6 &&
+        data.completedSteps is list && data.completedSteps.size() <= 6 && (data.completedSteps.size() == 0 || data.completedSteps[0] is string) &&
+        data.sessionCompleted is bool &&
+        (!('grammarScore' in data) || (data.grammarScore is int && data.grammarScore >= 0 && data.grammarScore <= 100)) &&
+        (!('speakingScore' in data) || (data.speakingScore is int && data.speakingScore >= 0 && data.speakingScore <= 100));
+    }
+
+    function isValidSpeakingSession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.scenario is string && data.scenario.size() >= 1 && data.scenario.size() <= 120 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 14400 &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 500 &&
+        data.averageScore is int && data.averageScore >= 0 && data.averageScore <= 100 &&
+        (!('lastTranscript' in data) || (data.lastTranscript is string && data.lastTranscript.size() <= 2000)) &&
+        (!('lastFeedback' in data) || (data.lastFeedback is string && data.lastFeedback.size() <= 2000));
+    }
+
+    function isValidLearnedWord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.word is string && data.word.size() >= 1 && data.word.size() <= 80 &&
+        data.phonetic is string && data.phonetic.size() <= 120 &&
+        data.marathiMeaning is string && data.marathiMeaning.size() <= 200 &&
+        data.exampleSentence is string && data.exampleSentence.size() <= 400 &&
+        data.mastered is bool;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'fullName', 'email', 'role', 'onboardingCompleted', 'assignedLevel', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'fullName', 'email', 'mobileNumber', 'collegeName', 'department',
+          'programType', 'semester', 'motherTongue', 'explanationLanguage', 'explanationRatio',
+          'learningGoals', 'role', 'onboardingCompleted', 'assignedLevel', 'cefrLevel',
+          'overallScore', 'currentModuleIndex', 'currentSessionDay', 'dailyStreakDays',
+          'wordsLearnedCount', 'speakingMinutesTotal', 'totalLearningMinutes',
+          'testAverageScore', 'completedModulesCount', 'weeklyMinutes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidPastOrNowTimestamp(incoming().createdAt) &&
+        isValidPastOrNowTimestamp(incoming().updatedAt) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        isValidPastOrNowTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'mobileNumber', 'collegeName', 'department',
+          'programType', 'semester', 'motherTongue', 'explanationLanguage', 'explanationRatio',
+          'learningGoals', 'onboardingCompleted', 'assignedLevel', 'cefrLevel',
+          'overallScore', 'currentModuleIndex', 'currentSessionDay', 'dailyStreakDays',
+          'wordsLearnedCount', 'speakingMinutesTotal', 'totalLearningMinutes',
+          'testAverageScore', 'completedModulesCount', 'weeklyMinutes', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /assessmentAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(attemptId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'status', 'currentQuestionIndex', 'answersMap', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'status', 'currentQuestionIndex', 'answersMap', 'speakingTranscript', 'createdAt', 'updatedAt']) &&
+          isValidPastOrNowTimestamp(incoming().createdAt) &&
+          isValidPastOrNowTimestamp(incoming().updatedAt) &&
+          isValidAssessmentAttempt(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(attemptId) &&
+          isValidAssessmentAttempt(incoming()) &&
+          existing().status != 'EVALUATED' &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidPastOrNowTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentQuestionIndex', 'answersMap', 'speakingTranscript', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /assessmentResults/{resultId} {
+        allow get: if isOwner(userId) && isValidId(resultId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(resultId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll([
+            'userId', 'attemptId', 'overallScore', 'level', 'cefrLevel',
+            'vocabularyScore', 'grammarScore', 'readingScore', 'listeningScore', 'speakingScore',
+            'strengths', 'weaknesses', 'recommendation', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'attemptId', 'overallScore', 'level', 'cefrLevel',
+            'vocabularyScore', 'grammarScore', 'readingScore', 'listeningScore', 'speakingScore',
+            'strengths', 'weaknesses', 'recommendation', 'createdAt'
+          ]) &&
+          isValidPastOrNowTimestamp(incoming().createdAt) &&
+          isValidAssessmentResult(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(resultId);
+      }
+
+      match /sessionProgress/{progressId} {
+        allow get: if isOwner(userId) && isValidId(progressId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(progressId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'moduleNumber', 'dayNumber', 'completedSteps', 'sessionCompleted', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'moduleNumber', 'dayNumber', 'completedSteps', 'grammarScore', 'speakingScore', 'sessionCompleted', 'createdAt', 'updatedAt']) &&
+          isValidPastOrNowTimestamp(incoming().createdAt) &&
+          isValidPastOrNowTimestamp(incoming().updatedAt) &&
+          isValidSessionProgress(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(progressId) &&
+          isValidSessionProgress(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().moduleNumber == existing().moduleNumber &&
+          incoming().dayNumber == existing().dayNumber &&
+          incoming().createdAt == existing().createdAt &&
+          isValidPastOrNowTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['completedSteps', 'grammarScore', 'speakingScore', 'sessionCompleted', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(progressId);
+      }
+
+      match /speakingSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'scenario', 'durationSeconds', 'messageCount', 'averageScore', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'scenario', 'durationSeconds', 'messageCount', 'lastTranscript', 'lastFeedback', 'averageScore', 'createdAt', 'updatedAt']) &&
+          isValidPastOrNowTimestamp(incoming().createdAt) &&
+          isValidPastOrNowTimestamp(incoming().updatedAt) &&
+          isValidSpeakingSession(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          isValidSpeakingSession(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidPastOrNowTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['durationSeconds', 'messageCount', 'lastTranscript', 'lastFeedback', 'averageScore', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /learnedWords/{wordId} {
+        allow get: if isOwner(userId) && isValidId(wordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(wordId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'word', 'phonetic', 'marathiMeaning', 'exampleSentence', 'mastered', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'word', 'phonetic', 'marathiMeaning', 'exampleSentence', 'mastered', 'createdAt', 'updatedAt']) &&
+          isValidPastOrNowTimestamp(incoming().createdAt) &&
+          isValidPastOrNowTimestamp(incoming().updatedAt) &&
+          isValidLearnedWord(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(wordId) &&
+          isValidLearnedWord(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidPastOrNowTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['mastered', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(wordId);
+      }
+    }
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile, onboarding metadata, assigned English level, and aggregate learning metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "fullName": { "type": "string", "description": "Student full name." },
+        "email": { "type": "string", "description": "Google account email address." },
+        "mobileNumber": { "type": "string", "description": "Optional mobile number." },
+        "collegeName": { "type": "string", "description": "College or institute name." },
+        "department": { "type": "string", "description": "Academic department." },
+        "programType": { "type": "string", "enum": ["Diploma", "Engineering", "Other"] },
+        "semester": { "type": "string", "description": "Current semester label." },
+        "motherTongue": { "type": "string", "enum": ["Marathi", "Hindi", "Other"] },
+        "explanationLanguage": { "type": "string", "description": "Preferred explanation language." },
+        "explanationRatio": { "type": "integer", "description": "Percentage of native-language support (0-100)." },
+        "learningGoals": { "type": "array", "description": "Selected English learning goals (max 10)." },
+        "role": { "type": "string", "enum": ["STUDENT", "MENTOR", "PARENT", "ADMIN"] },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether onboarding profile setup is completed." },
+        "assignedLevel": { "type": "string", "enum": ["UNASSIGNED", "FOUNDATION", "BUILDING", "PROFESSIONAL"] },
+        "cefrLevel": { "type": "string", "description": "CEFR level band such as A1, A2, B1, B2." },
+        "overallScore": { "type": "integer", "description": "Latest diagnostic overall score (0-100)." },
+        "currentModuleIndex": { "type": "integer", "description": "Active module number (1-15)." },
+        "currentSessionDay": { "type": "integer", "description": "Active session day in module (1-6)." },
+        "dailyStreakDays": { "type": "integer", "description": "Current consecutive learning streak in days." },
+        "wordsLearnedCount": { "type": "integer", "description": "Cumulative mastered vocabulary words." },
+        "speakingMinutesTotal": { "type": "integer", "description": "Cumulative AI speaking practice minutes." },
+        "totalLearningMinutes": { "type": "integer", "description": "Cumulative study minutes across sessions." },
+        "testAverageScore": { "type": "integer", "description": "Average assessment and quiz percentage (0-100)." },
+        "completedModulesCount": { "type": "integer", "description": "Number of completed curriculum modules (0-15)." },
+        "weeklyMinutes": { "type": "array", "description": "7 integers representing Mon-Sun study minutes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "fullName", "email", "role", "onboardingCompleted", "assignedLevel", "createdAt", "updatedAt"]
+    },
+    "AssessmentAttempt": {
+      "title": "AssessmentAttempt",
+      "description": "In-progress or submitted 15-question English diagnostic attempt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "status": { "type": "string", "enum": ["IN_PROGRESS", "SUBMITTED", "EVALUATED"] },
+        "currentQuestionIndex": { "type": "integer" },
+        "answersMap": { "type": "object" },
+        "speakingTranscript": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "status", "currentQuestionIndex", "answersMap", "createdAt", "updatedAt"]
+    },
+    "AssessmentResult": {
+      "title": "AssessmentResult",
+      "description": "Calibrated AI and objective evaluation result for a 15-question assessment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "attemptId": { "type": "string" },
+        "overallScore": { "type": "integer" },
+        "level": { "type": "string", "enum": ["FOUNDATION", "BUILDING", "PROFESSIONAL"] },
+        "cefrLevel": { "type": "string" },
+        "vocabularyScore": { "type": "integer" },
+        "grammarScore": { "type": "integer" },
+        "readingScore": { "type": "integer" },
+        "listeningScore": { "type": "integer" },
+        "speakingScore": { "type": "integer" },
+        "strengths": { "type": "array" },
+        "weaknesses": { "type": "array" },
+        "recommendation": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "attemptId", "overallScore", "level", "cefrLevel", "vocabularyScore", "grammarScore", "readingScore", "listeningScore", "speakingScore", "strengths", "weaknesses", "recommendation", "createdAt"]
+    },
+    "SessionProgress": {
+      "title": "SessionProgress",
+      "description": "Tracks completion of the 6 steps inside a daily 20-minute session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "moduleNumber": { "type": "integer" },
+        "dayNumber": { "type": "integer" },
+        "completedSteps": { "type": "array" },
+        "grammarScore": { "type": "integer" },
+        "speakingScore": { "type": "integer" },
+        "sessionCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "moduleNumber", "dayNumber", "completedSteps", "sessionCompleted", "createdAt", "updatedAt"]
+    },
+    "SpeakingSession": {
+      "title": "SpeakingSession",
+      "description": "AI Speaking Coach conversation summary and pronunciation feedback.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "scenario": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "messageCount": { "type": "integer" },
+        "lastTranscript": { "type": "string" },
+        "lastFeedback": { "type": "string" },
+        "averageScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scenario", "durationSeconds", "messageCount", "averageScore", "createdAt", "updatedAt"]
+    },
+    "LearnedWord": {
+      "title": "LearnedWord",
+      "description": "Individual vocabulary word mastered by the student with Marathi meaning.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "word": { "type": "string" },
+        "phonetic": { "type": "string" },
+        "marathiMeaning": { "type": "string" },
+        "exampleSentence": { "type": "string" },
+        "mastered": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "word", "phonetic", "marathiMeaning", "exampleSentence", "mastered", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile and aggregate learning progress owned strictly by userId."
+    },
+    "/users/{userId}/assessmentAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/AssessmentAttempt" },
+      "description": "Diagnostic test attempts owned by userId."
+    },
+    "/users/{userId}/assessmentResults/{resultId}": {
+      "schema": { "$ref": "#/entities/AssessmentResult" },
+      "description": "Calibrated diagnostic results owned by userId."
+    },
+    "/users/{userId}/sessionProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/SessionProgress" },
+      "description": "Daily 20-minute session step progress owned by userId."
+    },
+    "/users/{userId}/speakingSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SpeakingSession" },
+      "description": "AI Speaking Coach sessions owned by userId."
+    },
+    "/users/{userId}/learnedWords/{wordId}": {
+      "schema": { "$ref": "#/entities/LearnedWord" },
+      "description": "Mastered vocabulary records owned by userId."
+    }
+  }
+}

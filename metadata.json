@@ -1,0 +1,6 @@
+{
+  "name": "Bolu English",
+  "description": "AI-powered personalised English learning platform for Marathi and Hindi-speaking college students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
